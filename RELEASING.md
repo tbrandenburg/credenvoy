@@ -5,20 +5,17 @@ build helpers are development/release-only; the wheel and sdist contain the gene
 engine, public metadata, README and license files. No credentials or runtime
 dependencies are included.
 
-## One-time setup (manual, not performed by CI)
+## One-time setup
 
-1. Verify that the PyPI project name `credenvoy` is available or controlled by this
-   repository's maintainer. If new, create a pending Trusted Publisher at
-   [PyPI publishing settings](https://pypi.org/manage/account/publishing/).
-2. Configure owner `tbrandenburg`, repository `credenvoy`, workflow
-   `release.yml`, environment `pypi`. For an existing project, add this publisher
-   in its project settings. No API token is needed.
-3. In repository Settings → Environments, create `pypi` and `github-release`.
-   In each environment, under Deployment branches and tags, allow the branch
-   `main` (manual recovery) and add a **Tag** rule `v*` (automatic releases).
-   Keep required reviewers if configured. Protect release tags and main so
-   only trusted maintainers can create release tags.
-4. Review the project name and release artifacts before approving either environment.
+Register a [PyPI Trusted Publisher](https://pypi.org/manage/account/publishing/)
+for project `credenvoy`, owner `tbrandenburg`, repository `credenvoy`, and
+workflow `release.yml`. Leave the environment field empty. If a pending or
+existing publisher was previously configured with environment `pypi`, replace
+that registration with the environment-free publisher before publishing.
+No API token, GitHub environment, or deployment approval is required.
+
+Only trusted maintainers should have write access and be able to create release
+tags or modify the release workflow. Protect main and release tags as appropriate.
 
 ## Release a version
 
@@ -34,8 +31,7 @@ git push origin v0.2.1
 
 That's the normal release procedure. A new version tag automatically triggers
 the release workflow, which checks the tag and version, builds, tests and
-verifies the artifacts, then publishes to PyPI and GitHub Releases. Approve
-the environment deployments if prompted. Verify the run and both destinations
+verifies the artifacts, then publishes to PyPI and GitHub Releases. Verify the run and both destinations
 before reporting success. Ordinary branch pushes and PRs never publish.
 
 ## Recover an existing release

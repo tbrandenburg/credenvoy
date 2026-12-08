@@ -11,11 +11,11 @@ on:
         required: true
         type: string
       publish_pypi:
-        description: Publish tested wheel and sdist to PyPI (requires environment approval)
+        description: Publish tested wheel and sdist to PyPI
         type: boolean
         default: true
       publish_github:
-        description: Create GitHub release with tested artifacts (requires environment approval)
+        description: Create GitHub release with tested artifacts
         type: boolean
         default: true
 
@@ -90,7 +90,6 @@ jobs:
     if: github.event_name == 'push' || inputs.publish_pypi
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: pypi
     permissions:
       contents: read
       id-token: write
@@ -114,7 +113,6 @@ jobs:
     if: github.event_name == 'push' || inputs.publish_github
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: github-release
     permissions:
       contents: write
       id-token: write
