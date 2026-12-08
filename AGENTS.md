@@ -73,9 +73,9 @@ If you temporarily extract code for formatting, keep extraction output outside t
 
 - CI is offline with respect to model providers and OAuth. Do not add provider secrets or real inference smoke tests to ordinary pull-request workflows.
 - Pin third-party actions to immutable commit SHAs with a version comment. Workflow permissions should remain `contents: read` unless a specific workflow genuinely needs more.
-- Keep source archives limited to tracked files and generated distribution artifacts limited to the exported engine and public metadata. The source-bundle workflow remains nonpublishing. The separate manual release workflow defaults to build-only, uses protected environments for publication, and never publishes on PRs or ordinary pushes.
-- A request to prepare a repository does not authorize pushing it or publishing a release. Do that only when the user explicitly requests it.
-- For release work, follow `RELEASING.md`. Use Git and the authenticated GitHub CLI (`gh`) from the local checkout to create and push explicitly authorized version tags, dispatch the build-only release workflow, and inspect results. Verify main CI first. Never publish without explicit authorization.
+- Keep source archives limited to tracked files and generated distributions limited to the exported engine and public metadata. PRs and ordinary branch pushes validate only; pushing a new version tag automatically builds, tests and publishes to PyPI and GitHub Releases.
+- Follow `RELEASING.md`. A release request (including "bump to X release") authorizes the full release: update version fields if needed, merge reviewed changes, verify main CI, create and push the version tag, and verify both publications. If the tag already exists, continue from the first incomplete step using the existing release run or the documented recovery dispatch. Never move or reuse tags for different content. Do not stop at local validation or ask for redundant permission; report actual failures.
+- Requests explicitly limited to preparation, validation or no publication must not push release tags. No separate dry run is needed.
 - Never invent a GitHub owner, repository URL, maintainer email, passing hosted CI result, live-integration validation result, or award claim.
 
 ## Completion checklist

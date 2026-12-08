@@ -5,40 +5,55 @@ build helpers are development/release-only; the wheel and sdist contain the gene
 engine, public metadata, README and license files. No credentials or runtime
 dependencies are included.
 
-## One-time setup (manual, not performed by CI)
+## One-time setup
 
-1. Verify that the PyPI project name `credenvoy` is available or controlled by this
-   repository's maintainer. If new, create a pending Trusted Publisher at
-   [PyPI publishing settings](https://pypi.org/manage/account/publishing/).
-2. Configure owner `tbrandenburg`, repository `credenvoy`, workflow
-   `release.yml`, environment `pypi`. For an existing project, add this publisher
-   in its project settings. No API token is needed.
-3. In repository Settings → Environments, create `pypi` and `github-release`.
-   Restrict deployments to main and configure required reviewers if available.
-   Protect release tags and main. Only trusted maintainers should be allowed
-   to dispatch the release workflow.
-4. Review the project name and release artifacts before approving either environment.
+Register a [PyPI Trusted Publisher](https://pypi.org/manage/account/publishing/)
+for project `credenvoy`, owner `tbrandenburg`, repository `credenvoy`, and
+workflow `release.yml`. Leave the environment field empty. If a pending or
+existing publisher was previously configured with environment `pypi`, replace
+that registration with the environment-free publisher before publishing.
+No API token, GitHub environment, or deployment approval is required.
 
-## Prepare a version
+Only trusted maintainers should have write access and be able to create release
+tags or modify the release workflow. Protect main and release tags as appropriate.
 
-- Update the runtime VERSION and packaging/pyproject.toml version together.
-- Run `task check`, `task examples:check`, `python packaging/build.py`, and
-  `python packaging/smoke.py` (Task, uv and pipx are build/test tools only).
-- Merge reviewed changes and verify main CI. Create and push a reviewed version
-  tag (for example v0.2.0) pointing to a commit on main. Do not reuse release tags.
+## Release a version
 
-## Build-only or publish
+Update the runtime VERSION and packaging/pyproject.toml version together if needed,
+merge reviewed changes, and verify main CI. From a clean checkout, for example:
 
-From Actions → Release distribution, select main, enter the existing version tag.
-Both publishing switches default to false: this builds, tests and uploads a
-temporary workflow artifact only. The workflow validates the tag against the
-embedded/package version and requires the tagged commit to be an ancestor of main.
-For a release, dispatch with the appropriate `publish_pypi` and/or
-`publish_github` switches selected. The jobs consume the tested artifacts,
-not a rebuild. PyPI uses OIDC and its publisher-generated attestations; GitHub
-release publication attests the assets, then attaches the wheel, sdist, standalone
-script, source archive and SHA256SUMS. A failed publishing job is not an automatic
-rollback of the other job. Do not republish a version that already exists.
+```sh
+git switch main
+git pull --ff-only
+git tag -a v0.2.1 -m "Credenvoy 0.2.1"
+git push origin v0.2.1
+```
+
+That's the normal release procedure. A new version tag automatically triggers
+the release workflow, which checks the tag and version, builds, tests and
+verifies the artifacts, then publishes to PyPI and GitHub Releases. Verify the run and both destinations
+before reporting success. Ordinary branch pushes and PRs never publish.
+
+## Recover an existing release
+
+Do not move, delete or recreate an existing version tag. If a tag predates
+automatic releases, or publication needs recovery, dispatch the release workflow
+from main using the existing tag:
+
+```sh
+gh workflow run release.yml --ref main -f tag=v0.2.0
+```
+
+Both destinations are enabled by default. If only one publication is missing,
+set the other switch to false (`-f publish_pypi=false` or
+`-f publish_github=false`). Do not republish a version that already exists.
+Use `gh run list --workflow release.yml` and `gh run watch RUN_ID --exit-status`
+or the Actions UI to inspect the outcome. A failed publishing job does not
+roll back the other.
+
+PyPI uses OIDC and publisher-generated attestations; GitHub publication
+attests the assets and attaches the wheel, sdist, standalone script, source
+archive and SHA256SUMS.
 
 ## Verify
 
