@@ -308,6 +308,11 @@ vars:
             )
             rows = c.matrix()
             self.assertEqual(len(rows), expected)
+            for row in rows:
+                self.assertIn(row["native_install"], {
+                    "unsupported", "explicit-gateway-required",
+                    "explicit-model-and-endpoint-required", "profile-validation-required",
+                })
             self.assertEqual(
                 len({(x["agent"], x["provider"], x["auth"]) for x in rows}), expected
             )
@@ -1319,15 +1324,55 @@ vars:
                             agent, "amazon-bedrock", env={"AWS_PROFILE": "TEST_KEY"}
                         )
                     )
-            with self.assertRaises(install.InstallError):
-                install.Installation().add(
-                    self.profile(
-                        "copilot",
-                        api_key_env="TEST_KEY",
-                        base_url="https://synthetic.invalid",
-                        model="synthetic",
-                    )
-                )
+        def test_copilot_byok_native_merge_force_and_noop(self):
+            data = self.home / ".copilot"
+            data.mkdir()
+            path = data / "providers.json"
+            original = {
+                "providers": [{"name": "other", "baseUrl": "https://other.invalid"}],
+                "models": [{"id": "other-model", "provider": "other", "maxPromptTokens": 1000}],
+                "metadata": {"preserve": True},
+            }
+            path.write_text(json.dumps(original), encoding="utf-8")
+            profile = self.profile(
+                "copilot", api_key_env="TEST_KEY",
+                base_url="https://synthetic.invalid/v1", model="synthetic",
+            )
+            plan = install.Installation()
+            plan.add(profile)
+            with self.assertRaisesRegex(install.InstallError, "FORCE=true"):
+                install.apply(plan)
+            self.assertEqual(self.read(path), original)
+            self.assertFalse((data / "settings.json").exists())
+            with patch("credenvoy.installer.subprocess.run") as command:
+                self.apply(plan)
+                command.assert_not_called()
+            updated = self.read(path)
+            self.assertEqual(updated["providers"][0], original["providers"][0])
+            self.assertEqual(updated["models"][0], original["models"][0])
+            self.assertEqual(updated["metadata"], original["metadata"])
+            self.assertEqual(updated["providers"][1]["apiKey"], os.environ["TEST_KEY"])
+            self.assertEqual(updated["models"][1], {"id": "synthetic", "provider": "openai"})
+            self.assertEqual(self.read(data / "settings.json")["model"], "openai/synthetic")
+            self.assertEqual(len(list(data.glob("providers.json.credenvoy-backup-*"))), 1)
+            repeat = install.Installation()
+            repeat.add(profile)
+            self.assertEqual(repeat.overwrites(), [])
+            with contextlib.redirect_stdout(io.StringIO()):
+                install.apply(repeat)
+            self.assertEqual(len(list(data.glob("providers.json.credenvoy-backup-*"))), 1)
+
+        def test_copilot_byok_override_and_keyless(self):
+            path = self.home / "custom-providers.json"
+            with patch.dict(os.environ, {"COPILOT_PROVIDERS_CONFIG": str(path)}):
+                plan = install.Installation()
+                plan.add(self.profile(
+                    "copilot", "local", base_url="http://127.0.0.1:11434/v1",
+                    model="synthetic", protocol="openai-completions",
+                ))
+                self.apply(plan)
+            self.assertNotIn("apiKey", self.read(path)["providers"][0])
+            self.assertFalse((self.home / ".copilot/providers.json").exists())
 
         def test_opencode_installed_major_mismatch_prevents_writes(self):
             plan = install.Installation()
@@ -1587,7 +1632,7 @@ vars:
                 raw, notes = self.resolve(agents="pi,copilot,codex")
             self.assertEqual([p["agent"] for p in raw["profiles"]], ["pi"])
             self.assertTrue(
-                any("copilot/groq" in note and "not implemented" in note for note in notes)
+                any("copilot/groq" in note and "missing or invalid" in note for note in notes)
             )
             self.assertTrue(
                 any("codex/groq" in note and "gateway" in note for note in notes)

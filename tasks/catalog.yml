@@ -585,7 +585,8 @@ vars:
             "github_token"
           ],
           "pi_id": "github-copilot",
-          "opencode_id": "github-copilot"
+          "opencode_id": "github-copilot",
+          "source": "https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli"
         },
         "local": {
           "kind": "local",
