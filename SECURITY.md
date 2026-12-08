@@ -17,7 +17,7 @@ Useful reports include a synthetic reproducer, the Task/Python/agent CLI version
 - Bootstrap preserves later refreshes; it is not a cross-process or multi-machine OAuth synchronizer.
 - OAuth client authority, scopes, account entitlement, and API billing are separate concerns. A JSON field conversion cannot manufacture them.
 - Windows ACL hardening is not implemented. Windows CI validates configuration behavior, not a claim of Unix-equivalent access control.
-- The repository's CI uses no model-provider secrets. The manual source-bundle workflow does not publish a package or release.
+- The repository's CI uses no model-provider secrets. The manual source-bundle workflow does not publish a package or release. The separate release workflow is opt-in and uses PyPI Trusted Publishing; see RELEASING.md.
 
 Never point the launcher at untrusted generated runtime files. Review configurations and any project-level agent hooks/settings before running an agent with access to your workspace.
 

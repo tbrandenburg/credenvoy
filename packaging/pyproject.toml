@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "credenvoy"
+version = "0.2.0"
+description = "Native credential configuration and isolated profiles for coding agents"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/tbrandenburg/credenvoy"
+Repository = "https://github.com/tbrandenburg/credenvoy"
+Issues = "https://github.com/tbrandenburg/credenvoy/issues"
+
+[project.scripts]
+credenvoy = "_credenvoy_cli:cli"
+
+[tool.setuptools]
+py-modules = ["_credenvoy_cli"]

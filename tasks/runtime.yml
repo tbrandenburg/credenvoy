@@ -2399,7 +2399,7 @@ vars:
 
     _PAYLOAD = globals()["_PAYLOAD"]
     _BOOTSTRAP_SOURCE = globals()["_BOOTSTRAP_SOURCE"]
-    VERSION = "0.1.0"
+    VERSION = "0.2.0"
     EXAMPLES = _PAYLOAD["examples"]
 
 
@@ -2669,13 +2669,18 @@ vars:
             raise ValueError("Unknown command")
 
 
-    if __name__ == "__main__":
+    def cli():
+        """Shared standalone and installed console-script entry point."""
         try:
             main()
         except (ValueError, KeyError, TypeError, OSError):
             raise SystemExit(
                 "Credenvoy failed: check the selected profile, inputs and output path. No secret values are shown."
             ) from None
+
+
+    if __name__ == "__main__":
+        cli()
 tasks:
   _dispatch:
     internal: true
