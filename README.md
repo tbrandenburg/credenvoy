@@ -431,7 +431,7 @@ tasks/
   catalog.yml            Provider registry, env names, and examples
   tests.yml              Synthetic unit and end-to-end tests
 .github/
-  workflows/             Cross-platform CI and source-bundle checks
+  workflows/             Cross-platform CI and version-tag releases
   dependabot.yml         Pinned action update proposals
 ```
 
@@ -447,8 +447,8 @@ Install pipx for the smoke tests and run `python packaging/smoke.py`.
 The wheel can be tried locally with `uvx --from ./dist/credenvoy-0.2.0-py3-none-any.whl credenvoy --help`.
 No generated runtime module is committed.
 
-The release workflow is manually dispatched and publishes to both destinations by default. See [RELEASING.md](RELEASING.md) for version
-and tag checks, PyPI Trusted Publishing setup, publication, and release approvals.
+Pushing a new version tag automatically builds, tests and publishes to PyPI and
+GitHub Releases. See [RELEASING.md](RELEASING.md) for setup and release recovery.
 
 ## Development
 

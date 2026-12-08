@@ -73,9 +73,9 @@ If you temporarily extract code for formatting, keep extraction output outside t
 
 - CI is offline with respect to model providers and OAuth. Do not add provider secrets or real inference smoke tests to ordinary pull-request workflows.
 - Pin third-party actions to immutable commit SHAs with a version comment. Workflow permissions should remain `contents: read` unless a specific workflow genuinely needs more.
-- Keep source archives limited to tracked files and generated distributions limited to the exported engine and public metadata. The release workflow builds and validates artifacts before publishing to PyPI and GitHub Releases. Ordinary pushes and PRs never publish.
-- Follow `RELEASING.md`. A request to release a version (including "bump to X release") authorizes the full release: update version fields if needed, verify main CI, create and push the version tag if absent, dispatch `release.yml` on main, and verify publication at both destinations. Continue from the first incomplete step if the version or tag already exists; do not stop at local validation or ask for redundant permission. Never move an existing release tag.
-- Only a request explicitly limited to preparation, validation, or no publication should stop before publishing. No separate dry run is required. GitHub environment approvals remain in place. Report actual publication results or genuine blockers; do not claim success for skipped jobs.
+- Keep source archives limited to tracked files and generated distributions limited to the exported engine and public metadata. PRs and ordinary branch pushes validate only; pushing a new version tag automatically builds, tests and publishes to PyPI and GitHub Releases.
+- Follow `RELEASING.md`. A release request (including "bump to X release") authorizes the full release: update version fields if needed, merge reviewed changes, verify main CI, create and push the version tag, and verify both publications. If the tag already exists, continue from the first incomplete step using the existing release run or the documented recovery dispatch. Never move or reuse tags for different content. Do not stop at local validation or ask for redundant permission; report pending GitHub environment approvals and actual failures.
+- Requests explicitly limited to preparation, validation or no publication must not push release tags. No separate dry run is needed.
 - Never invent a GitHub owner, repository URL, maintainer email, passing hosted CI result, live-integration validation result, or award claim.
 
 ## Completion checklist
