@@ -21,7 +21,7 @@ Claude Code wants one shape. OpenCode wants another. Pi, Codex, and Copilot have
 
 **Credenvoy turns explicit profiles and environment variables into the configuration each CLI expects.** Export your credentials and run `task install` once—no profile file is required—then launch your agent CLIs normally. Credentials go to their native user locations; private generation and isolated launching are also available.
 
-Everything that runs Credenvoy lives in **four Taskfiles**. No Python package to install, registry to download, or hidden network bootstrap.
+The runtime and catalog live in **four Taskfiles**. Standalone scripts and Python packages are generated from those files; there is no second runtime implementation or Python runtime dependency.
 
 - **Six adapters:** Claude Code, OpenCode V1, OpenCode V2, Pi, Codex, and GitHub Copilot CLI.
 - **44 provider/service profiles:** API keys, cloud identity, subscription bundles, and local models.
@@ -32,9 +32,67 @@ Everything that runs Credenvoy lives in **four Taskfiles**. No Python package to
 
 ## Quick start
 
+### Install from a release (once published)
+
+Credenvoy's versioned distributions are built from the same Taskfiles. After the first release is published to [PyPI](https://pypi.org/project/credenvoy/), use [uv](https://docs.astral.sh/uv/) without cloning the repository or installing Task:
+
+```sh
+uvx credenvoy@0.2.0 install:plan
+uvx credenvoy@0.2.0 install
+# Permanent installation (choose one):
+uv tool install credenvoy==0.2.0
+pipx install credenvoy==0.2.0
+credenvoy install:plan
+```
+
+These commands require the published version to exist; until then use the source checkout below.
+The agent CLIs and credential environment variables are still your responsibility.
+Review the preview before applying, and never put credential values in command arguments.
+
+### Remote Taskfiles
+
+With Task 3.54+ and Python 3.11+, use a reviewed Git tag (once released) or a pinned commit:
+
+```sh
+task --taskfile 'https://github.com/tbrandenburg/credenvoy.git//Taskfile.yml?ref=v0.2.0' install:plan
+task --taskfile 'https://github.com/tbrandenburg/credenvoy.git//Taskfile.yml?ref=v0.2.0' install
+```
+
+Or include the same version in a project's Taskfile:
+
+```yaml
+version: '3'
+includes:
+  creds: https://github.com/tbrandenburg/credenvoy.git//Taskfile.yml?ref=v0.2.0
+```
+
+```sh
+task creds:install:plan AGENTS=pi PROVIDER=groq
+task creds:install AGENTS=pi PROVIDER=groq
+```
+
+Task downloads the nested Taskfiles and prompts for trust. Review the code before accepting;
+prefer a full commit SHA for immutable pinning. Never bypass trust for unreviewed sources.
+Use a Git URL, not a single raw-file download, so relative includes resolve.
+Native destinations remain the usual agent homes. See [Task's remote Taskfile documentation](https://taskfile.dev/docs/remote-taskfiles).
+
+### Download without a package manager
+
+After a release is published, download `credenvoy.py` or `credenvoy-source.zip` and
+`SHA256SUMS` from [GitHub Releases](https://github.com/tbrandenburg/credenvoy/releases).
+Compare SHA-256 digests with the manifest (for a single file, run `sha256sum credenvoy.py`
+and compare the corresponding line). With all release assets downloaded, use
+`sha256sum -c SHA256SUMS`. Verify release provenance where available.
+Run `python credenvoy.py install:plan` and then `python credenvoy.py install`.
+The standalone script needs Python 3.11+ but not Task.
+
+### Source checkout
+
 Install [go-task](https://taskfile.dev/docs/installation) **3.54+** and [Python](https://www.python.org/downloads/) **3.11+**. From a checkout or extracted archive:
 
 ```sh
+git clone https://github.com/tbrandenburg/credenvoy.git
+cd credenvoy
 task --list
 task check
 ```
@@ -378,6 +436,19 @@ tasks/
 ```
 
 Copy `Taskfile.yml` and `tasks/` to another directory and the same commands work. An optional `task export` creates a standalone `credenvoy.py`; use `python credenvoy.py --help` to see its commands. Neither approach needs an installed Credenvoy package or a runtime dependency download.
+
+### Build and release (maintainers)
+
+Install Task, Python, and uv. Run `task check`, `task examples:check`, then
+`python packaging/build.py` from a clean checkout. It stages the exported module
+in a temporary directory, builds a wheel and sdist, checks metadata and writes
+the standalone script, tracked-source archive and SHA-256 manifest to `dist/`.
+Install pipx for the smoke tests and run `python packaging/smoke.py`.
+The wheel can be tried locally with `uvx --from ./dist/credenvoy-0.2.0-py3-none-any.whl credenvoy --help`.
+No generated runtime module is committed.
+
+The release workflow is manual only. See [RELEASING.md](RELEASING.md) for version
+and tag checks, PyPI Trusted Publishing setup, dry-run builds, and release approvals.
 
 ## Development
 

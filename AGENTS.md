@@ -10,7 +10,9 @@ Credenvoy is a self-contained collection of go-task Taskfiles that runs a Python
 - `tasks/tests.yml`: readable Python test blocks. Tests execute in the same in-memory module namespace as the runtime.
 - `README.md`: user guide and honest support claims.
 - `EXAMPLES.md`: generated Markdown walkthrough; refresh with `task examples:write`, check with `task examples:check`. Synthetic inputs stay embedded in `CATALOG_SHOWCASE`; no native credential files are committed.
-- `.github/workflows/`: credential-free validation and portable source-bundle creation.
+- `.github/workflows/`: credential-free validation and opt-in release publication.
+- `packaging/`: build-only metadata and smoke tests; generates distributions from `task export`, never a second runtime.
+- `RELEASING.md`: maintainer instructions and explicit publishing gates.
 
 There is intentionally no `src/` package, external JSON registry, fixture directory, generated matrix checked into Git, or runtime pip dependency.
 
@@ -71,7 +73,7 @@ If you temporarily extract code for formatting, keep extraction output outside t
 
 - CI is offline with respect to model providers and OAuth. Do not add provider secrets or real inference smoke tests to ordinary pull-request workflows.
 - Pin third-party actions to immutable commit SHAs with a version comment. Workflow permissions should remain `contents: read` unless a specific workflow genuinely needs more.
-- Keep build artifacts limited to tracked source files. The packaging workflow uploads a source bundle; it does not publish a package or create a GitHub release.
+- Keep source archives limited to tracked files and generated distribution artifacts limited to the exported engine and public metadata. The source-bundle workflow remains nonpublishing. The separate manual release workflow defaults to build-only, uses protected environments for publication, and never publishes on PRs or ordinary pushes.
 - A request to prepare a repository does not authorize pushing it or publishing a release. Do that only when the user explicitly requests it.
 - Never invent a GitHub owner, repository URL, maintainer email, passing hosted CI result, live-integration validation result, or award claim.
 
