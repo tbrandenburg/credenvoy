@@ -524,9 +524,25 @@ vars:
         )
 
 
+    def native_install_hint(agent, provider, auth):
+        """Conservative prerequisite hint, not a live compatibility guarantee."""
+        selected = route(agent, provider, auth)
+        if selected.startswith("unsupported"):
+            return "unsupported"
+        if selected == "gateway-required":
+            return "explicit-gateway-required"
+        if agent == "copilot" and selected != "native-token":
+            return "explicit-model-and-endpoint-required"
+        return "profile-validation-required"
+
+
     def matrix():
         return [
-            {"agent": a, "provider": pid, "auth": auth, "route": route(a, pid, auth)}
+            {
+                "agent": a, "provider": pid, "auth": auth,
+                "route": route(a, pid, auth),
+                "native_install": native_install_hint(a, pid, auth),
+            }
             for pid, p in PROVIDERS.items()
             for auth in p["auth_modes"]
             for a in AGENTS
@@ -1095,6 +1111,8 @@ vars:
         "GH_TOKEN",
         "GITHUB_TOKEN",
         "COPILOT_PROVIDER_API_KEY",
+        "COPILOT_PROVIDER_API_KEY_COMMAND",
+        "COPILOT_PROVIDERS_CONFIG",
         "COPILOT_PROVIDER_BEARER_TOKEN",
         "COPILOT_PROVIDER_BASE_URL",
         "COPILOT_PROVIDER_TYPE",
@@ -1793,10 +1811,6 @@ vars:
                 raise InstallError("Choose one OpenCode major version per installation")
             self.adapters.add(agent)
             data, config = destinations(agent)
-            if agent == "copilot" and profile.get("base_url"):
-                raise PersistentRouteError(
-                    "Copilot BYOK currently needs task run; native providers.json installation is not yet implemented"
-                )
             files = renderer.render(profile)
             runtime = files.pop("runtime.json")
             values = {
@@ -1898,9 +1912,61 @@ vars:
             elif agent == "copilot":
                 token = values.pop("COPILOT_GITHUB_TOKEN", None)
                 model = values.pop("COPILOT_MODEL", None)
+                base = values.pop("COPILOT_PROVIDER_BASE_URL", None)
+                if base:
+                    if token:
+                        raise InstallError("Choose either Copilot login or BYOK")
+                    kind = values.pop("COPILOT_PROVIDER_TYPE")
+                    key = values.pop("COPILOT_PROVIDER_API_KEY", None)
+                    api_version = values.pop("COPILOT_PROVIDER_AZURE_API_VERSION", None)
+                    if values or (api_version and kind != "azure"):
+                        raise PersistentRouteError(
+                            "Copilot BYOK with extra environment needs isolated task run"
+                        )
+                    connection = {"name": provider, "type": kind, "baseUrl": base}
+                    if key is not None:
+                        connection["apiKey"] = key
+                    if api_version:
+                        connection["azure"] = {"apiVersion": api_version}
+                    path = location("COPILOT_PROVIDERS_CONFIG", data / "providers.json")
+                    self.update(path, {})
+                    current = self.files[path]["value"]
+                    for field, keys in (
+                        ("providers", ("name",)),
+                        ("models", ("provider", "id")),
+                    ):
+                        entries = current.setdefault(field, [])
+                        if not isinstance(entries, list) or any(
+                            not isinstance(entry, dict)
+                            or any(not isinstance(entry.get(k), str) or not entry[k] for k in keys)
+                            for entry in entries
+                        ):
+                            raise InstallError("Invalid Copilot provider/model registry structure")
+                        identities = [tuple(entry[k] for k in keys) for entry in entries]
+                        if len(identities) != len(set(identities)):
+                            raise InstallError("Duplicate Copilot provider/model registry entries")
+                    # Replace the selected connection as a unit: an old bearer token,
+                    # command or headers must not override its new explicit credentials.
+                    connections = current["providers"]
+                    for index, entry in enumerate(connections):
+                        if entry["name"] == provider:
+                            connections[index] = connection
+                            break
+                    else:
+                        connections.append(connection)
+                    models = current["models"]
+                    if not any(
+                        entry["provider"] == provider and entry["id"] == model
+                        for entry in models
+                    ):
+                        models.append({"id": model, "provider": provider})
+                    self.files[path]["after"] = serialize(current)
+                    # Explicit model selection uses Copilot's qualified model ID.
+                    self.update(data / "settings.json", {"model": provider + "/" + model})
+                    return
                 if values:
                     raise PersistentRouteError(
-                        "Copilot BYOK currently needs task run; native providers.json installation is not yet implemented"
+                        "Copilot extra environment needs isolated task run"
                     )
                 if model:
                     self.update(data / "settings.json", {"model": model})
