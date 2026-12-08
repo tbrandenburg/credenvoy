@@ -10,11 +10,11 @@ on:
       publish_pypi:
         description: Publish tested wheel and sdist to PyPI (requires environment approval)
         type: boolean
-        default: false
+        default: true
       publish_github:
         description: Create GitHub release with tested artifacts (requires environment approval)
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read

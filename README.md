@@ -447,8 +447,8 @@ Install pipx for the smoke tests and run `python packaging/smoke.py`.
 The wheel can be tried locally with `uvx --from ./dist/credenvoy-0.2.0-py3-none-any.whl credenvoy --help`.
 No generated runtime module is committed.
 
-The release workflow is manual only. See [RELEASING.md](RELEASING.md) for version
-and tag checks, PyPI Trusted Publishing setup, dry-run builds, and release approvals.
+The release workflow is manually dispatched and publishes to both destinations by default. See [RELEASING.md](RELEASING.md) for version
+and tag checks, PyPI Trusted Publishing setup, publication, and release approvals.
 
 ## Development
 

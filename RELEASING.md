@@ -19,26 +19,39 @@ dependencies are included.
    to dispatch the release workflow.
 4. Review the project name and release artifacts before approving either environment.
 
-## Prepare a version
+## Release a version
 
-- Update the runtime VERSION and packaging/pyproject.toml version together.
-- Run `task check`, `task examples:check`, `python packaging/build.py`, and
-  `python packaging/smoke.py` (Task, uv and pipx are build/test tools only).
-- Merge reviewed changes and verify main CI. Create and push a reviewed version
-  tag (for example v0.2.0) pointing to a commit on main. Do not reuse release tags.
+Update the runtime VERSION and packaging/pyproject.toml version together if needed.
+Merge reviewed changes, verify main CI, and use an authenticated GitHub CLI from
+a clean checkout. For example, for a new v0.2.0 release:
 
-## Build-only or publish
+```sh
+git switch main
+git pull --ff-only
+git tag -a v0.2.0 -m "Credenvoy 0.2.0"
+git push origin v0.2.0
+gh workflow run release.yml --ref main -f tag=v0.2.0
+```
 
-From Actions → Release distribution, select main, enter the existing version tag.
-Both publishing switches default to false: this builds, tests and uploads a
-temporary workflow artifact only. The workflow validates the tag against the
-embedded/package version and requires the tagged commit to be an ancestor of main.
-For a release, dispatch with the appropriate `publish_pypi` and/or
-`publish_github` switches selected. The jobs consume the tested artifacts,
-not a rebuild. PyPI uses OIDC and its publisher-generated attestations; GitHub
-release publication attests the assets, then attaches the wheel, sdist, standalone
-script, source archive and SHA256SUMS. A failed publishing job is not an automatic
-rollback of the other job. Do not republish a version that already exists.
+If the tag already exists, verify it points to the intended reviewed commit and
+skip tag creation. Never move or reuse a tag for different content.
+Pushing the tag and dispatching the workflow are consecutive release steps;
+dispatch from main to match the configured deployment environments. Both
+publishing switches default to true. The workflow checks the version and tag,
+runs all release checks, builds and tests artifacts, verifies checksums, and
+publishes the tested wheel and sdist to PyPI and the assets to GitHub Releases.
+No separate dry run is needed. Approve the environment deployments when prompted.
+
+Check the run in Actions or with `gh run list --workflow release.yml` and
+`gh run watch RUN_ID --exit-status`. Verify the version is available on PyPI
+and GitHub Releases. If one destination already succeeded, dispatch with that
+destination's publishing switch false to retry only the missing destination.
+Do not republish a version that already exists. Only disable both switches
+when a build without publication is explicitly requested.
+
+PyPI uses OIDC and publisher-generated attestations; GitHub publication
+attests the assets and attaches the wheel, sdist, standalone script, source
+archive and SHA256SUMS. A failed publishing job does not roll back the other.
 
 ## Verify
 
