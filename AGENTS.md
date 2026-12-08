@@ -74,8 +74,11 @@ If you temporarily extract code for formatting, keep extraction output outside t
 - CI is offline with respect to model providers and OAuth. Do not add provider secrets or real inference smoke tests to ordinary pull-request workflows.
 - Pin third-party actions to immutable commit SHAs with a version comment. Workflow permissions should remain `contents: read` unless a specific workflow genuinely needs more.
 - Keep source archives limited to tracked files and generated distribution artifacts limited to the exported engine and public metadata. The source-bundle workflow remains nonpublishing. The separate manual release workflow defaults to build-only, uses protected environments for publication, and never publishes on PRs or ordinary pushes.
-- A request to prepare a repository does not authorize pushing it or publishing a release. Do that only when the user explicitly requests it.
-- For release work, follow `RELEASING.md`. Use Git and the authenticated GitHub CLI (`gh`) from the local checkout to create and push explicitly authorized version tags, dispatch the build-only release workflow, and inspect results. Verify main CI first. Never publish without explicit authorization.
+- Follow `RELEASING.md` and use Git and the authenticated GitHub CLI (`gh`) from the local checkout. Interpret release requests by intent:
+  - **Prepare / bump version:** update version fields if needed, validate and build locally; do not push tags or publish unless requested.
+  - **Release dry run:** verify main CI, create and push the version tag if absent, dispatch `release.yml` on main with both publishing switches false, and inspect the completed build.
+  - **Release / publish version X (including "bump to X release"):** treat this as authorization to complete the release, not merely edit version fields. Verify main CI, create/push the tag if absent, dispatch the release workflow with the requested publishing destinations (both PyPI and GitHub Releases by default), and inspect results. Honor explicit dry-run or no-publish restrictions over this default. Do not ask for redundant permission; GitHub environment approvals remain in place.
+- If the version is already set or the tag exists, continue from the first incomplete release step. Verify existing tags point to the intended reviewed commit; never move or reuse a tag for different content. Verify publication at the requested destinations, report pending approvals or genuine blockers, and do not claim success for skipped jobs. Ordinary development or repository preparation is not authorization to push or publish.
 - Never invent a GitHub owner, repository URL, maintainer email, passing hosted CI result, live-integration validation result, or award claim.
 
 ## Completion checklist
