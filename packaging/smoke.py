@@ -17,9 +17,15 @@ KEY = "SYNTHETIC-DISTRIBUTION-KEY"
 def execute(command, args, cwd, env):
     result = subprocess.run(
         [*map(str, command), *args], cwd=cwd, env=env,
-        check=True, capture_output=True, text=True, timeout=180,
+        capture_output=True, text=True, timeout=180,
     )
     assert KEY not in result.stdout + result.stderr
+    if result.returncode:
+        # All credential inputs are synthetic; still do not emit their values.
+        raise RuntimeError(
+            f"Distribution smoke command failed ({result.returncode}): "
+            + result.stderr[:2000]
+        )
     return result.stdout
 
 
@@ -67,11 +73,12 @@ def package_smoke():
 
 
 def remote_smoke(url):
-    # CI supplies the actual repository Git URL; trust bypass is for this synthetic test only.
+    # CI supplies the actual public repository Git URL. Trust only github.com in
+    # this synthetic test; --yes prints trust prompts to stdout and breaks JSON.
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary).resolve()
         env = environment(root)
-        direct = ["task", "--yes", "--taskfile", url]
+        direct = ["task", "--trusted-hosts", "github.com", "--taskfile", url]
         matrix = json.loads(execute(direct, ["matrix", "PYTHON=" + sys.executable], root, env))
         assert matrix["agent_count"] == 6 and len(matrix["cells"]) == 288
         args = ["AGENTS=pi", "PROVIDER=groq", "PYTHON=" + sys.executable]
@@ -82,7 +89,7 @@ def remote_smoke(url):
             "version: '3'\nincludes:\n  creds:\n    taskfile: " + json.dumps(url) + "\n",
             encoding="utf-8",
         )
-        execute(["task", "--yes"], ["creds:install", *args], root, env)
+        execute(["task", "--trusted-hosts", "github.com"], ["creds:install", *args], root, env)
         assert json.loads((root / "native/auth.json").read_text(encoding="utf-8"))["groq"]["key"] == KEY
 
 
