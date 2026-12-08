@@ -122,7 +122,7 @@ Stop running CLI sessions before forced installation. `FORCE=true` authorizes cr
 | Codex | `~/.codex/auth.json` and `~/.codex/config.toml` |
 | Pi | `~/.pi/agent/auth.json`, `settings.json`, and `models.json`, as applicable |
 | Claude Code | `~/.claude/settings.json` and a supplied native `.credentials.json` bundle |
-| GitHub Copilot | Native `copilot login --with-token` via stdin; the CLI chooses its credential store. Model preference in `~/.copilot/settings.json` |
+| GitHub Copilot | Native `copilot login --with-token` via stdin; BYOK providers/models in `~/.copilot/providers.json` (or absolute `COPILOT_PROVIDERS_CONFIG`). Model preference in `~/.copilot/settings.json` |
 
 Existing `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `PI_CODING_AGENT_DIR`, `COPILOT_HOME`, `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `OPENCODE_CONFIG`, and `OPENCODE_DB` overrides are honored. Overrides must be absolute; installer targets containing symlinks are rejected. Point an override at the physical directory if you manage dotfiles through symlinks. File-only routes can be configured before installing the CLI; native command routes require the corresponding CLI and flags. An installed OpenCode binary must match the selected major version; V1 and V2 cannot be mixed in one native installation.
 
@@ -132,7 +132,7 @@ JSONC comments and trailing commas are accepted. Unchanged files retain their ex
 
 **Installation boundaries.** The compatibility matrix describes generation routes, not universal native installation. `install` prevalidates the complete selection and rejects routes whose persistent native mapping is not implemented:
 
-- Copilot BYOK currently uses the isolated `task run` route. Although current Copilot documents `providers.json`, this installer does not guess its provider/model schema.
+- Copilot BYOK supports native installation of explicit models using [GitHub's documented provider registry](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-llm-models), e.g. `task install AGENTS=copilot PROVIDER=groq MODEL=your-model`. API keys are stored in plaintext in the private registry file; unrelated connections/models are preserved. Existing changes require force. Extra unsupported environment requirements still need `task run`. The model must support streaming and tool calling; no live inference is verified.
 - Codex and OpenCode routes requiring extra cloud/environment variables currently require `task run` (or separately maintained ambient cloud setup). Pi can persist provider-scoped environment values in its native API-key credential; Claude stores them in `settings.json.env`. External ADC files, AWS profiles and identity refresh remain external dependencies.
 - Isolated OpenCode V2 bootstrap import remains additive. Native forced installation additionally uses examined standalone logout/import/switch commands for replacement and selection. The installer never edits database tables directly. V2 model choice remains the CLI's own selection/`--model` behavior.
 - Claude's native file bundle does not provision an OS keychain. Existing keychain credentials or higher-priority shell/project/managed settings can override installed files. API keys written to Claude settings follow its API billing behavior.
@@ -316,7 +316,7 @@ task matrix:markdown
 | `gateway-required` | Require an explicit compatible service and its own credential source |
 | `unsupported-native`, `unsupported-auth` | Reject the selected combination |
 
-The current registry contains **189 native/compatible configuration routes, 86 gateway-required combinations, and 13 unsupported combinations**. These are generation classifications, not 288 verified live integrations. A provider may offer another API that is not wired into the default registry.
+The current registry contains **189 native/compatible configuration routes, 86 gateway-required combinations, and 13 unsupported combinations**. These are generation classifications, not 288 verified live integrations. The JSON matrix also includes a conservative `native_install` prerequisite hint: unsupported, explicit gateway required, explicit model and endpoint required (Copilot BYOK), or profile validation required. Use `install:plan` for the actual native installation decision. A provider may offer another API that is not wired into the default registry.
 
 - Claude Code's custom endpoint route requires a suitable Messages API.
 - Codex custom providers require Responses compatibility in the examined contract.
